@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "supplier_name": "Northstar Components (Synthetic)",
+  "po_number": "PO-DEMO-001",
+  "po_quantity": 1000,
+  "grn_quantity": 800,
+  "invoice_quantity": 1000,
+  "unit_price": 12.5,
+  "currency": "USD"
+}

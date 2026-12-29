@@ -1,0 +1,1133 @@
+{
+  "database": "sqlite:///./resolvex.db",
+  "tables": {
+    "agent_runs": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "case_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "agent_name",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "execution_status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "input_data",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "output_data",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "started_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "completed_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "case_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "cases",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_agent_runs_case_id",
+          "column_names": [
+            "case_id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "approvals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "case_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "proposal",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "comment",
+          "type": "TEXT",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "decided_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "case_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "cases",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_approvals_case_id",
+          "column_names": [
+            "case_id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "case_documents": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "case_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "document_type",
+          "type": "VARCHAR(50)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "original_filename",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "storage_path",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "mime_type",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "extraction_status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "extracted_data",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "uploaded_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "case_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "cases",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_case_documents_case_id",
+          "column_names": [
+            "case_id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "case_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "case_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "event_type",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "actor",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "details",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "case_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "cases",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_case_events_case_id",
+          "column_names": [
+            "case_id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "cases": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "supplier_name",
+          "type": "VARCHAR(200)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "po_number",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "po_quantity",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "grn_quantity",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "invoice_quantity",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "unit_price",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(8)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "discrepancy_summary",
+          "type": "TEXT",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "resolution_summary",
+          "type": "TEXT",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "ix_cases_id",
+          "column_names": [
+            "id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        },
+        {
+          "name": "ix_cases_po_number",
+          "column_names": [
+            "po_number"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "company_policies": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "policy_name",
+          "type": "VARCHAR(200)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "policy_category",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "policy_content",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "version",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [],
+      "unique_constraints": []
+    },
+    "goods_receipt_items": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "goods_receipt_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "purchase_order_item_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "received_quantity",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "goods_receipt_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "goods_receipts",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        },
+        {
+          "name": null,
+          "constrained_columns": [
+            "purchase_order_item_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "purchase_order_items",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_goods_receipt_items_goods_receipt_id",
+          "column_names": [
+            "goods_receipt_id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "goods_receipts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "purchase_order_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "receipt_number",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "received_date",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "purchase_order_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "purchase_orders",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_goods_receipts_purchase_order_id",
+          "column_names": [
+            "purchase_order_id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": [
+        {
+          "name": null,
+          "column_names": [
+            "receipt_number"
+          ]
+        }
+      ]
+    },
+    "purchase_order_items": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "purchase_order_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "item_code",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "ordered_quantity",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "unit_price",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "purchase_order_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "purchase_orders",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_purchase_order_items_purchase_order_id",
+          "column_names": [
+            "purchase_order_id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "purchase_orders": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "supplier_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "po_number",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(8)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "total_amount",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "order_date",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "supplier_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "suppliers",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_purchase_orders_po_number",
+          "column_names": [
+            "po_number"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": [
+        {
+          "name": "uq_purchase_orders_po_number",
+          "column_names": [
+            "po_number"
+          ]
+        }
+      ]
+    },
+    "supplier_invoice_items": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "invoice_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "purchase_order_item_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "invoiced_quantity",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "unit_price",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "invoice_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "supplier_invoices",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        },
+        {
+          "name": null,
+          "constrained_columns": [
+            "purchase_order_item_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "purchase_order_items",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_supplier_invoice_items_invoice_id",
+          "column_names": [
+            "invoice_id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "supplier_invoices": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "supplier_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "purchase_order_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "invoice_number",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "invoice_date",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(8)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "total_amount",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "supplier_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "suppliers",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        },
+        {
+          "name": null,
+          "constrained_columns": [
+            "purchase_order_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "purchase_orders",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_supplier_invoices_supplier_id",
+          "column_names": [
+            "supplier_id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": [
+        {
+          "name": null,
+          "column_names": [
+            "invoice_number"
+          ]
+        }
+      ]
+    },
+    "supplier_messages": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "case_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "direction",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "channel",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "body",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": null,
+          "constrained_columns": [
+            "case_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "cases",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {}
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_supplier_messages_case_id",
+          "column_names": [
+            "case_id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": []
+    },
+    "suppliers": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(200)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "contact_name",
+          "type": "VARCHAR(150)",
+          "nullable": true,
+          "primary_key": 0
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [],
+      "unique_constraints": []
+    },
+    "users": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": 1
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "full_name",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "hashed_password",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": 0
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "ix_users_email",
+          "column_names": [
+            "email"
+          ],
+          "unique": 1,
+          "dialect_options": {}
+        },
+        {
+          "name": "ix_users_id",
+          "column_names": [
+            "id"
+          ],
+          "unique": 0,
+          "dialect_options": {}
+        }
+      ],
+      "unique_constraints": []
+    }
+  }
+}

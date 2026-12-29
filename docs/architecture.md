@@ -1,0 +1,39 @@
+# ResolveX AI — architecture and safety summary
+
+## Problem and bounded scope
+
+ResolveX AI resolves procurement exceptions where a purchase order, goods receipt and supplier invoice disagree. The MVP is deliberately limited to PO/GRN/invoice discrepancy intake, evidence gathering, simulated supplier clarification, a resolution recommendation and human approval. It does not contact suppliers or execute payments, ERP writes or ledger changes.
+
+## Execution flow
+
+1. **Intake:** validate structured case inputs and preserve uploaded source documents. Extracted text is parsed into candidate PO number, supplier, quantity, unit price and document identifiers. Cross-document mismatches are surfaced as warnings. Candidate fields are never silently written to the case.
+2. **Reconciliation:** compare ordered, received and invoiced quantities. Python `Decimal` computes monetary values and unreceived-invoiced exposure. The LLM cannot alter this result.
+3. **Investigation:** collect record evidence and active company policy rows. If no policy rows are configured, apply a clearly labelled built-in safety baseline. An optional local Ollama assessment can add possible causes and checks; Pydantic validation rejects malformed output. The deterministic policy and evidence remain authoritative.
+4. **Communication:** draft a simulated supplier clarification. Inbound responses are recorded as untrusted evidence. Instruction-like text is flagged and cannot change quantities, policy, approval status or financial controls.
+5. **Resolution:** prepare an evidence-backed recommendation. Financial processing for unsupported quantities is held pending corrected invoice or additional receipt evidence. A human reviewer must approve or reject. Approval is not payment execution.
+6. **Supervisor:** LangGraph routes the workflow, checkpoints state, and coordinates resumable agent execution. SQL uniqueness constraints and execution fencing protect against duplicate active runs and stale workers. Audit events record transitions.
+
+## Trust boundaries
+
+- Uploaded documents and supplier messages are untrusted inputs.
+- Extracted document values are suggestions requiring human verification.
+- Model-generated text is advisory and schema-validated.
+- Financial calculations are deterministic Python `Decimal` operations.
+- Only authenticated users with the relevant role can run cases or make approval decisions.
+- No model or supplier message can authorize payment or bypass human approval.
+
+## State and persistence
+
+FastAPI exposes the API; SQLAlchemy persists cases, procurement records, documents, agent runs, approvals, messages and audit events. SQLite is the local-development default. PostgreSQL is supported through `DATABASE_URL`; Docker Compose includes PostgreSQL. LangGraph uses a durable SQLite checkpoint file. Uploads and checkpoints must be placed on persistent storage in a hosted environment.
+
+## Failure handling
+
+- Optional Ollama connection failures, timeouts and invalid structured responses fall back to deterministic investigation.
+- Stale agent runs are recovered by the supervisor after the configured timeout.
+- Agent completion is fenced so a stale worker cannot overwrite a recovered run.
+- Partial workflow progress is checkpointed and completed outputs can be reused when their inputs match.
+- Approval creation is protected against duplicate pending approvals.
+
+## Run and verify
+
+See `README.md` for local setup, `DEPLOYMENT.md` for Docker/hosting steps, and `.github/workflows/ci.yml` for the automated backend and frontend build checks.
