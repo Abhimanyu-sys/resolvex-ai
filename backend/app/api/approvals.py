@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api", tags=["approvals"])
 @router.get("/approvals")
 def list_approvals(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "reviewer")),
+    current_user: User = Depends(require_roles("admin", "demo", "reviewer")),
 ):
     approvals = db.query(Approval).order_by(Approval.id.desc()).all()
     return [
@@ -40,7 +40,7 @@ def decide(
     approval_id: int,
     payload: ApprovalDecision,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "reviewer")),
+    current_user: User = Depends(require_roles("admin", "demo", "reviewer")),
 ):
     if payload.decision not in {"approved", "rejected"}:
         raise HTTPException(status_code=422, detail="Decision must be approved or rejected")

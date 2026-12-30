@@ -38,3 +38,8 @@ Run the complete backend and frontend checks on the Mac using the commands in `R
 - Extended CI to run Alembic upgrade and schema-drift checks before pytest.
 - Local validation in this build environment: Python compilation and direct smoke checks for document-driven intake, identity mismatch blocking, default policy normalization, injection detection, and USD 200.00 exposure passed. Full pytest still requires the project's installed LangGraph dependencies on the target machine; package-index access is unavailable in this environment.
 - Allowed operators to rerun the intake workflow from `DOCUMENT_REVIEW_REQUIRED` after replacing/correcting mismatched documents; the workflow re-analyzes the current document IDs and still blocks if identity mismatches remain.
+
+
+## Superseding upgraded release candidate
+
+The later upgraded package adds validated Gemini/Ollama supplier drafting and reply extraction, a deterministic nine-action resolution policy, a scripted 13-scenario evaluation harness, demo mode, PostgreSQL-backed LangGraph checkpoint support and updated deployment guidance. See `PROJECT_STATUS.md` for the current verification boundary. Do not treat historical test counts in this file as the current release candidate's results.

@@ -15,6 +15,12 @@ from app.main import app
 from app.models.user import User
 
 
+@pytest.fixture(autouse=True)
+def _no_real_llm(monkeypatch):
+    monkeypatch.setattr(settings, "ollama_enabled", False)
+    monkeypatch.setattr(settings, "gemini_api_key", None)
+
+
 @pytest.fixture()
 def test_context(tmp_path, monkeypatch):
     monkeypatch.setattr(

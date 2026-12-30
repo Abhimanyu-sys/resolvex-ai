@@ -105,3 +105,58 @@ def assess_investigation(context: dict) -> dict | None:
         return None
     except (URLError, HTTPError, TimeoutError, OSError, ValueError, TypeError, KeyError, IndexError, ValidationError):
         return None
+
+
+def raw_completion(prompt: str, max_output_tokens: int = 700) -> str | None:
+    """Return the provider's raw text for a JSON-only prompt, or None.
+
+    Never raises: any transport, timeout or provider problem returns None so
+    callers can use their deterministic fallback.
+    """
+    try:
+        if settings.llm_provider == "gemini":
+            if not settings.gemini_api_key:
+                return None
+            url = (
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                + settings.gemini_model
+                + ":generateContent"
+            )
+            payload = {
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {
+                    "temperature": 0.1,
+                    "responseMimeType": "application/json",
+                    "maxOutputTokens": max_output_tokens,
+                },
+            }
+            request = Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "x-goog-api-key": settings.gemini_api_key},
+                method="POST",
+            )
+            with urlopen(request, timeout=settings.gemini_timeout_seconds) as response:
+                body = json.loads(response.read().decode("utf-8"))
+            parts = ((body.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+            return "".join(part.get("text", "") for part in parts if isinstance(part, dict)) or None
+        if settings.llm_provider == "ollama" and settings.ollama_enabled:
+            payload = {
+                "model": settings.ollama_model,
+                "messages": [{"role": "user", "content": prompt}],
+                "stream": False,
+                "format": "json",
+                "options": {"temperature": 0.1},
+            }
+            request = Request(
+                settings.ollama_base_url.rstrip("/") + "/api/chat",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urlopen(request, timeout=settings.ollama_timeout_seconds) as response:
+                body = json.loads(response.read().decode("utf-8"))
+            return body.get("message", {}).get("content") or None
+        return None
+    except (URLError, HTTPError, TimeoutError, OSError, ValueError, TypeError, KeyError, IndexError):
+        return None

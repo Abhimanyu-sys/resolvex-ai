@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.approvals import router as approvals_router
 from app.api.auth import router as auth_router
 from app.api.cases import router as cases_router
+from app.api.demo import router as demo_router
 from app.api.users import router as users_router
 from app.core.config import settings
 from app.database.session import Base, engine
@@ -39,6 +40,7 @@ app.include_router(cases_router)
 app.include_router(approvals_router)
 app.include_router(auth_router)
 app.include_router(users_router)
+app.include_router(demo_router)
 
 
 @app.get("/health", tags=["health"])

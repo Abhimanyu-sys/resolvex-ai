@@ -1,42 +1,57 @@
-# Public demo deployment on Render
+# Update the existing ResolveX Render deployment
 
-This Blueprint creates a Render API service, a static frontend, and a managed PostgreSQL database. It is intended for a short-lived hackathon demonstration, not production deployment.
+This is an upgraded release candidate. The earlier v22 deployment is live, but this package has not yet been deployed. Complete the local tests and confirm the existing database mapping before triggering a deploy.
 
-## Before deploying
+This repository has already been deployed. **Do not choose New Blueprint Instance for this upgrade.** That can create duplicate services and a second database. Update the existing GitHub repository and let the already-connected Render services deploy the new commit.
 
-1. Push this repository to a GitHub repository you control.
-2. Create a Gemini API key at https://aistudio.google.com/apikey.
-3. Confirm the key has access to the model configured in `GEMINI_MODEL`. The default is `gemini-3.5-flash-lite`; model access and quotas depend on the Google AI Studio project. Never commit the key.
+## Existing service URLs
 
-## Deploy
+- API: https://resolvex-api-27cl.onrender.com
+- Frontend: https://resolvex-frontend-11m3.onrender.com
+- Health: https://resolvex-api-27cl.onrender.com/health
 
-1. Open https://dashboard.render.com/blueprints.
-2. Choose **New Blueprint Instance** and connect the GitHub repository containing `render.yaml`.
-3. Review the resources: `resolvex-api`, `resolvex-frontend`, and `resolvex-db`.
-4. When prompted for `GEMINI_API_KEY`, paste the key into Render's secret field. Do not paste it into chat, GitHub, or source files.
-5. Approve deployment. Render will build the API Docker image, run Alembic migrations at container startup, build the Vite frontend, and create PostgreSQL.
-6. Wait until both web services show **Live**.
-7. Test `https://resolvex-api.onrender.com/health` and open `https://resolvex-frontend.onrender.com`.
-8. Create an administrator using Render's shell/one-off execution if available on the selected plan. If shell access is unavailable, use a temporary local command against the same database only after securely configuring its connection string; never add an administrator password to the repository.
+The `render.yaml` keeps the existing resource names and database reference, and sets the known live frontend/API origins. If your Render dashboard shows different URLs, use the dashboard's actual values in `CORS_ORIGINS` (backend) and `VITE_API_BASE_URL` (frontend).
 
-## Important free-plan limitations
+## Required backend environment
 
-- Render free web services spin down after 15 minutes without inbound traffic and can take about a minute to wake.
-- Free web service filesystems are ephemeral. Uploaded original files and LangGraph SQLite checkpoints under `/tmp` can disappear on restart or spin-down. Extracted document text and application records are stored in PostgreSQL, but this does not make the original files or checkpoint file durable.
-- Render free PostgreSQL databases expire 30 days after creation. This is suitable only for the short contest demo; export any data you need before expiry.
-- For persistent uploads/checkpoints and always-on service, use paid compute with a persistent disk or move those components to durable managed storage.
+Confirm these values on the existing `resolvex-api` service in Render:
 
-## Demo acceptance checks
+- `DATABASE_URL`: the existing `resolvex-db` connection string (do not replace or recreate the database).
+- `LLM_PROVIDER=gemini`
+- `GEMINI_API_KEY`: set privately in the Render Environment page; never commit or share it.
+- `GEMINI_MODEL=gemini-3.5-flash-lite`
+- `LANGGRAPH_CHECKPOINT_BACKEND=postgres`
+- `DEMO_MODE=true`
+- `CORS_ORIGINS=https://resolvex-frontend-11m3.onrender.com`
+- `AUTO_CREATE_TABLES=false`
 
-- `/health` returns `{"status":"ok", ...}`.
-- Frontend login works against the public API.
-- A new synthetic case can be created.
-- Upload PO, GRN and invoice PDFs; verify extracted candidate fields and manual-review state.
-- Run reconciliation and confirm deterministic quantities and exposure.
-- The investigation event should show `ai_assessment_source: gemini` when the key/model are available. If Gemini is unavailable or quota-limited, the app must show deterministic fallback instead.
-- Record a simulated supplier response, prepare a recommendation, and approve it as an authorized reviewer.
-- Confirm no financial action is executed.
+The Postgres checkpointer creates its own tables on first use. The application database migrations continue to run from the container start command.
 
-## Security and scope
+## Required frontend environment
 
-Use synthetic data only. Public demo registrations are not a substitute for reviewer/admin setup. Never expose API keys or JWT secrets. The system is a contest prototype: it does not perform ERP writes, supplier email delivery, payment, or ledger posting. It is not certified for production procurement data.
+On the existing `resolvex-frontend` static site, confirm the build-time variable:
+
+- `VITE_API_BASE_URL=https://resolvex-api-27cl.onrender.com`
+
+After changing frontend build environment variables, trigger a new frontend deploy because Vite embeds this value at build time.
+
+## Deploy sequence
+
+1. Commit and push the upgraded repository to the same branch connected to the existing Render services.
+2. Let the existing backend service deploy. Do not create a new Blueprint or database.
+3. Confirm the backend deployment is Live and `/health` returns `status: ok`.
+4. Confirm `LANGGRAPH_CHECKPOINT_BACKEND=postgres` is present on the backend.
+5. Trigger the existing frontend static-site deploy if needed and verify login and the demo button.
+6. Run one complete synthetic case and inspect the agent trace.
+7. Run a second case with the injection phrase and confirm `ESCALATE_SECURITY_REVIEW`.
+8. Restart/redeploy only after successful workflow verification, then verify a prior checkpoint can be read or resumed. Do not test this by deleting or modifying production data.
+
+## Render Free limitations
+
+- Free web services spin down after 15 minutes without inbound traffic and take about a minute to start again.
+- Free web services have ephemeral filesystems; uploaded files in `/tmp` can be lost after restart, redeploy or spin-down.
+- This deployment uses PostgreSQL for LangGraph checkpoint records rather than local `/tmp` files.
+- Free Render Postgres is limited to 1 GB, expires 30 days after creation, and does not include backups. Export any data you need before expiry.
+- Use synthetic data only. Supplier messages are simulated; no supplier email, ERP write, payment or ledger posting is executed.
+
+For judges, open the frontend before recording so the service is awake. If using an uptime monitor during the judging window, a five-minute interval can keep the free backend warm, but monitor usage and Render instance-hour limits.

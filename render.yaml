@@ -1,4 +1,3 @@
-
 services:
   - type: web
     name: resolvex-api
@@ -30,14 +29,17 @@ services:
         value: "25"
       - key: OLLAMA_ENABLED
         value: "false"
-      - key: LANGGRAPH_CHECKPOINT_PATH
-        value: /tmp/resolvex_checkpoints.sqlite
+      - key: DEMO_MODE
+        value: "true"
+      - key: LANGGRAPH_CHECKPOINT_BACKEND
+        value: postgres
       - key: UPLOAD_ROOT
         value: /tmp/resolvex_uploads
 
   - type: web
     name: resolvex-frontend
     runtime: static
+    plan: free
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist

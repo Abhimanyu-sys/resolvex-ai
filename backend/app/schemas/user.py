@@ -27,7 +27,7 @@ class UserOut(BaseModel):
     id: int
     email: EmailStr
     full_name: str
-    role: UserRole
+    role: Literal["admin", "operator", "reviewer", "demo"]
     is_active: bool
 
 

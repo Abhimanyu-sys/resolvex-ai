@@ -4,6 +4,7 @@ import os
 import sqlite3
 from datetime import datetime, timezone
 from contextlib import closing
+from threading import Lock
 from pathlib import Path
 
 from sqlalchemy.exc import IntegrityError
@@ -72,10 +73,65 @@ def _thread_id(prefix: str, case_id: int, payload: dict) -> str:
     return f"{prefix}:{case_id}:{fingerprint}"
 
 
+_POSTGRES_CHECKPOINT_SETUP_LOCK = Lock()
+_POSTGRES_CHECKPOINT_SETUP_COMPLETE = False
+
+
+def _postgres_checkpoint_uri() -> str:
+    database_url = settings.database_url
+    if database_url.startswith("postgresql+psycopg://"):
+        return "postgresql://" + database_url[len("postgresql+psycopg://"):]
+    if database_url.startswith("postgresql://"):
+        return database_url
+    raise RuntimeError(
+        "LANGGRAPH_CHECKPOINT_BACKEND=postgres requires a PostgreSQL DATABASE_URL"
+    )
+
+
+def _invoke_with_checkpointer(builder, initial_state: dict, thread_id: str, checkpointer):
+    graph = builder.compile(checkpointer=checkpointer)
+    config = {"configurable": {"thread_id": thread_id}}
+    previous_state = graph.get_state(config)
+    previous_completed = []
+    if previous_state and isinstance(previous_state.values, dict):
+        previous_completed = list(
+            previous_state.values.get("completed_agents", [])
+        )
+
+    if previous_state and previous_state.next:
+        result = graph.invoke(None, config=config)
+    else:
+        result = graph.invoke(initial_state, config=config)
+    return result, previous_completed
+
+
 def _invoke_checkpointed(builder, initial_state: dict, thread_id: str):
+    if settings.langgraph_checkpoint_backend == "postgres":
+        import psycopg
+        from psycopg.rows import dict_row
+        from langgraph.checkpoint.postgres import PostgresSaver
+
+        global _POSTGRES_CHECKPOINT_SETUP_COMPLETE
+        with psycopg.connect(
+            _postgres_checkpoint_uri(),
+            autocommit=True,
+            row_factory=dict_row,
+            prepare_threshold=0,
+        ) as connection:
+            checkpointer = PostgresSaver(
+                connection,
+                serde=JsonPlusSerializer(allowed_msgpack_modules=None),
+            )
+            with _POSTGRES_CHECKPOINT_SETUP_LOCK:
+                if not _POSTGRES_CHECKPOINT_SETUP_COMPLETE:
+                    checkpointer.setup()
+                    _POSTGRES_CHECKPOINT_SETUP_COMPLETE = True
+            return _invoke_with_checkpointer(
+                builder, initial_state, thread_id, checkpointer
+            )
+
     path = _checkpoint_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-
     with closing(
         sqlite3.connect(
             str(path),
@@ -88,20 +144,20 @@ def _invoke_checkpointed(builder, initial_state: dict, thread_id: str):
             connection,
             serde=JsonPlusSerializer(allowed_msgpack_modules=None),
         )
-        graph = builder.compile(checkpointer=checkpointer)
-        config = {"configurable": {"thread_id": thread_id}}
-        previous_state = graph.get_state(config)
-        previous_completed = []
-        if previous_state and isinstance(previous_state.values, dict):
-            previous_completed = list(
-                previous_state.values.get("completed_agents", [])
-            )
+        return _invoke_with_checkpointer(
+            builder, initial_state, thread_id, checkpointer
+        )
 
-        if previous_state and previous_state.next:
-            result = graph.invoke(None, config=config)
-        else:
-            result = graph.invoke(initial_state, config=config)
-        return result, previous_completed
+
+def _draft_output(communication, case) -> dict:
+    """Draft the supplier query; record how it was produced (LLM vs template)."""
+    text = communication.draft_supplier_query(case)
+    meta = getattr(communication, "last_draft_meta", None) or {}
+    output = {"draft": text, "sent": False}
+    if meta:
+        output["draft_source"] = meta.get("draft_source")
+        output["llm_meta"] = {key: meta[key] for key in ("provider", "attempts", "status", "reason") if key in meta}
+    return output
 
 
 def _case_or_raise(db, case_id: int) -> Case:
@@ -287,10 +343,7 @@ def run_supervisor_graph(
             case.id,
             "communication",
             communication_input,
-            lambda: {
-                "draft": supervisor.communication.draft_supplier_query(case),
-                "sent": False,
-            },
+            lambda: _draft_output(supervisor.communication, case),
             state["actor"],
         )
 
@@ -436,7 +489,7 @@ def run_resolution_graph(
         )
         investigation = None
         supplier_response_security = CommunicationAgent().analyze_supplier_response(
-            state.get("supplier_response") or ""
+            state.get("supplier_response") or "", case=case
         )
         for completed_run in completed_runs:
             stored_input = completed_run.input_data or {}
@@ -555,21 +608,36 @@ def run_resolution_graph(
             run_id = run.id
 
             try:
-                proposal = resolution_agent_factory().prepare(
-                    case,
-                    state["investigation"],
-                    state.get("supplier_response"),
-                )
+                resolution_agent = resolution_agent_factory()
+                decision = None
+                if hasattr(resolution_agent, "prepare_with_decision"):
+                    proposal, decision = resolution_agent.prepare_with_decision(
+                        case,
+                        state["investigation"],
+                        state.get("supplier_response"),
+                    )
+                else:
+                    proposal = resolution_agent.prepare(
+                        case,
+                        state["investigation"],
+                        state.get("supplier_response"),
+                    )
                 if not isinstance(proposal, str) or not proposal.strip():
                     raise ValueError("resolution agent returned an invalid proposal")
 
+                run_output = {
+                    "proposal": proposal,
+                    "financial_action_executed": False,
+                }
+                if decision is not None:
+                    run_output["decision"] = decision
+                    run_output["supplier_response_analysis"] = (
+                        state["investigation"].get("supplier_response_security")
+                    )
                 if not complete_agent_run(
                     db,
                     run_id,
-                    {
-                        "proposal": proposal,
-                        "financial_action_executed": False,
-                    },
+                    run_output,
                 ):
                     raise AgentExecutionInProgress(
                         f"Resolution execution {run_id} lost its execution lease"

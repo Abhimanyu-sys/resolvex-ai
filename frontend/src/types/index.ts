@@ -2,7 +2,7 @@ export type SessionUser = {
   id: number;
   email: string;
   full_name: string;
-  role: 'admin' | 'operator' | 'reviewer';
+  role: 'admin' | 'operator' | 'reviewer' | 'demo';
   is_active: boolean;
 };
 

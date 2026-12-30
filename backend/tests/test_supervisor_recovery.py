@@ -525,3 +525,21 @@ def test_checkpoint_survives_graph_reconstruction_and_resumes_failed_node(test_c
     assert result["result"] == "resumed"
     assert first_node_calls["count"] == 1
     assert second_node_calls["count"] == 2
+
+
+def test_postgres_checkpoint_uri_normalizes_sqlalchemy_driver(monkeypatch):
+    from app.agents import langgraph_workflow
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "database_url", "postgresql+psycopg://user:pass@db.example/test")
+    assert langgraph_workflow._postgres_checkpoint_uri() == "postgresql://user:pass@db.example/test"
+
+
+def test_postgres_checkpoint_uri_rejects_sqlite(monkeypatch):
+    import pytest
+    from app.agents import langgraph_workflow
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "database_url", "sqlite:///./test.db")
+    with pytest.raises(RuntimeError, match="requires a PostgreSQL DATABASE_URL"):
+        langgraph_workflow._postgres_checkpoint_uri()

@@ -41,6 +41,21 @@ function LoginScreen({ onAuthenticated }: { onAuthenticated: (user: SessionUser,
     }
   }
 
+  async function startDemo() {
+    setBusy(true);
+    setError('');
+    try {
+      const result = await api.demoLogin();
+      sessionStorage.setItem('resolvex_access_token', result.access_token);
+      const user = await api.me();
+      onAuthenticated(user, result.access_token);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Demo sign-in failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="auth-shell">
       <section className="auth-card">
@@ -59,6 +74,7 @@ function LoginScreen({ onAuthenticated }: { onAuthenticated: (user: SessionUser,
           {error && <div className="error">{error}</div>}
           <button className="primary wide" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'} <ArrowRight size={16} /></button>
         </form>
+        <button type="button" className="wide" disabled={busy} onClick={startDemo}>Try the demo with synthetic data <ArrowRight size={16} /></button>
         <p className="auth-note">New accounts receive the operator role. Create the first administrator using the backend setup command.</p>
       </section>
     </main>
@@ -104,7 +120,7 @@ export default function Dashboard() {
       const data = await api.cases();
       setCases(data);
       setSelected(current => current ? data.find(item => item.id === current.id) || null : null);
-      if (user.role === 'admin' || user.role === 'reviewer') {
+      if (user.role === 'admin' || user.role === 'reviewer' || user.role === 'demo') {
         setApprovals(await api.approvals());
       } else {
         setApprovals([]);
@@ -371,7 +387,7 @@ export default function Dashboard() {
         </section>
       </section>
 
-      {(user.role === 'admin' || user.role === 'reviewer') && <section className="panel approvals-panel">
+      {(user.role === 'admin' || user.role === 'reviewer' || user.role === 'demo') && <section className="panel approvals-panel">
         <div className="panel-heading"><div><h2>Human approval queue</h2><p>Reviewers must decide on proposed resolutions.</p></div><ShieldCheck size={19} /></div>
         {approvals.filter(item => item.status === 'pending').length === 0 ? <p className="muted">No pending approvals.</p> : <div className="approval-list">{approvals.filter(item => item.status === 'pending').map(approval => <article className="approval-card" key={approval.id}>
           <div className="approval-meta"><b>Approval #{approval.id} · Case #{approval.case_id}</b><StatusPill status={approval.status} /></div>

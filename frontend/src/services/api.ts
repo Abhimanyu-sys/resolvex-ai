@@ -40,6 +40,13 @@ export const api = {
     }
     return response.json() as Promise<{ access_token: string; token_type: string }>;
   },
+  demoLogin: async () => {
+    const response = await fetch(`${BASE}/api/demo/login`, { method: 'POST' });
+    if (!response.ok) {
+      throw new Error(response.status === 404 ? 'Demo mode is not enabled on this server.' : `${response.status}: ${await response.text()}`);
+    }
+    return response.json() as Promise<{ access_token: string; token_type: string }>;
+  },
   register: (payload: { email: string; full_name: string; password: string }) =>
     request<SessionUser>('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   me: () => request<SessionUser>('/api/auth/me'),

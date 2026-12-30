@@ -50,7 +50,7 @@ class InvestigationAgent:
             policies = [_normalize_policy(policy) for policy in records]
         if not policies:
             policies = [_normalize_policy(DEFAULT_POLICY)]
-        response_security = CommunicationAgent().analyze_supplier_response(supplier_response or "")
+        response_security = CommunicationAgent().analyze_supplier_response(supplier_response or "", case=case)
         policy_note = " | ".join(f"{item['name']} ({item['version']}): {item['content']}" for item in policies)
         context = {
             "purchase_order_quantity": case.po_quantity,

@@ -21,3 +21,5 @@ htmlcov/
 *.sqlite-shm
 
 backend/uploads/
+
+.venv*/

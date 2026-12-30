@@ -15,18 +15,47 @@ This repository is a development prototype. It does not send supplier emails, ex
 - The Intake Agent consumes uploaded document text, extracts candidate PO/supplier/quantity/price fields, compares identities against the case, and routes supplier/PO identity mismatches to manual review. After correcting or replacing mismatched documents, an operator can rerun intake from the review-required state.
 - Extracted document values are evidence only and never overwrite case quantities automatically; quantity differences remain visible for deterministic reconciliation.
 - Deterministic PO–GRN–invoice reconciliation uses Decimal arithmetic to calculate ordered, received, invoiced and unsupported-invoice exposure values.
-- Investigation retrieves active company policies and falls back to a clearly identified built-in safety policy; optional Ollama output is schema-validated and advisory only.
+- Investigation retrieves active company policies and falls back to a clearly identified built-in safety policy; optional LLM output (Gemini or Ollama) is schema-validated and advisory only.
 - Supplier-response analysis flags instruction-like content, extracts numeric claims for review and preserves the response as untrusted evidence.
 - Evidence-backed resolution proposals include financial exposure and retain the human-approval boundary.
 - Simulated supplier-response recording.
 - Human approval/rejection with audit events.
 - Duplicate workflow-run protection and idempotent pending-proposal retrieval.
-- LangGraph state-graph orchestration for intake, reconciliation, investigation and simulated supplier communication, with SQLite-backed durable checkpoints.
+- LangGraph state-graph orchestration for intake, reconciliation, investigation and simulated supplier communication, with SQLite checkpoints for local development and PostgreSQL-backed checkpoints for hosted deployments.
 - A separate checkpointed resolution-agent graph after supplier response.
 - Completed-stage output reuse and deterministic retry/resumption after a downstream agent failure when recorded inputs match exactly.
 - Idempotent audit-event recording for resumed workflow stages.
 - React dashboard for authentication, case creation, workflow actions, event history, and reviewer approvals.
 - SQLAlchemy models and Alembic migrations.
+
+## How the agents use the LLM (and where they must not)
+
+Pattern: **the LLM proposes structured data, code decides, a human approves.**
+
+| Step | LLM role | What code does regardless |
+|---|---|---|
+| Supplier query draft | Writes polite wording from trusted facts only | Rejects drafts with links, bank/payment language, or missing PO/quantities; falls back to a template; always appends the "simulated" notice |
+| Supplier reply parsing | Extracts a schema-validated claim (position, quantities, evidence, "tries to instruct the system") | Treats the text as untrusted, runs regex injection detection in parallel, and cross-checks every claim against PO/GRN/invoice records |
+| Resolution | None | A deterministic policy engine chooses one of 9 enumerated actions and computes all amounts with `Decimal`; the proposal always requires human approval and states nothing was executed |
+| Investigation | Advisory risk assessment | Evidence, exposure and policy references are computed in code |
+
+Every LLM call is validated with Pydantic, retried once with a correction hint, and falls back to a deterministic path. The trace records the provider, attempts and whether the LLM or the fallback produced each result. With `LLM_PROVIDER=disabled` (or no API key) the whole workflow still runs.
+
+## Evaluation
+
+`python backend/scripts/run_scenarios.py` runs 13 synthetic scenarios (including invalid LLM JSON, schema violations, a poisoned LLM claim, and prompt injection) and writes `docs/EVAL.md`. The scenarios use a scripted LLM stand-in, so they demonstrate safety properties, not real-world accuracy. The same scenarios run in CI via `pytest`.
+
+## Demo mode
+
+Set `DEMO_MODE=true` to enable a one-click "Try the demo" login that seeds one synthetic case. The demo user can run cases and approve proposals but cannot use admin user management. Demo access is public while enabled and shares the database records exposed by the application; use a synthetic-only database for a public demo. The demo seed case is created even if other cases already exist. See `docs/DEMO_SCRIPT.md`.
+
+## Known limitations
+
+- Supplier contact is simulated; there are no ERP or payment integrations.
+- On Render Free, uploaded files remain in ephemeral `/tmp`. LangGraph checkpoints use the existing PostgreSQL database when `LANGGRAPH_CHECKPOINT_BACKEND=postgres`; this preserves checkpoint state across service restarts, but the Free PostgreSQL database itself expires 30 days after creation and has no backups.
+- Free-tier services may sleep when idle, so the first request can be slow.
+- Document field extraction is regex-based; extracted values are evidence and are never auto-applied.
+- No measured accuracy, commercial savings or time-saved claims are made; results are from synthetic data only.
 
 ## Technology
 
@@ -34,7 +63,7 @@ This repository is a development prototype. It does not send supplier emails, ex
 - Authentication: JWT and Argon2 password hashing.
 - Database: SQLite for local development; PostgreSQL can be configured through `DATABASE_URL`.
 - Frontend: React, TypeScript, Vite, Lucide icons.
-- Workflow: LangGraph `StateGraph` orchestration with deterministic Python agent operations and SQLite-backed checkpoints.
+- Workflow: LangGraph `StateGraph` orchestration with deterministic Python agent operations, SQLite checkpoints locally, and PostgreSQL checkpoints on hosted deployments.
 
 ## Requirements
 
@@ -74,7 +103,7 @@ Useful URLs:
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - Health: `http://127.0.0.1:8000/health`
 
-`LANGGRAPH_CHECKPOINT_PATH` defaults to `resolvex_checkpoints.sqlite` under `backend/`. Keep this local checkpoint file out of version control. `LANGGRAPH_STRICT_MSGPACK=true` restricts checkpoint deserialization to safe built-in types.
+`LANGGRAPH_CHECKPOINT_BACKEND` defaults to `sqlite` for local development. Set it to `postgres` in hosted environments that use PostgreSQL; the same `DATABASE_URL` is used for application records and LangGraph checkpoints. For local SQLite, `LANGGRAPH_CHECKPOINT_PATH` defaults to `resolvex_checkpoints.sqlite` under `backend/`. Keep this file out of version control. `LANGGRAPH_STRICT_MSGPACK=true` restricts checkpoint deserialization to safe built-in types.
 
 `AUTO_CREATE_TABLES=true` is intended for local development. For a deployment using migrations, set it to `false` and run `alembic upgrade head` after configuring the database.
 
@@ -182,15 +211,15 @@ GitHub Actions runs the backend test suite, verifies a fresh SQLite Alembic migr
 
 ## Current limitations and next milestones
 
-The repository is a hackathon MVP, not a production procurement platform. LangGraph orchestration and local SQLite checkpoints are implemented. These items remain:
+The repository is a hackathon MVP, not a production procurement platform. LangGraph orchestration, local SQLite checkpoints, and an optional PostgreSQL checkpoint backend are implemented; the hosted PostgreSQL checkpoint path still needs live restart/recovery acceptance testing. These items remain:
 
 1. Malware scanning, scanned-PDF OCR, document authenticity checks and production document-retention controls.
-2. PostgreSQL-backed checkpoint storage and multi-worker-safe execution locking/idempotency.
+2. Multi-worker-safe execution locking/idempotency and a tested backup/restore process for checkpoint tables.
 3. Supplier email integration and verified supplier identity/communication channels.
 4. Policy authoring/version management and richer source-level evidence citations.
 5. Database-level tenancy and organization-scoped authorization.
 6. Background workers, operational telemetry and production failure recovery.
-7. PostgreSQL deployment, migrations on deployment, secrets management, backups and observability.
+7. Backup and restore automation, production observability and operational recovery runbooks.
 8. Broader test coverage, penetration testing, dependency scanning and load testing.
 9. Production document retention, privacy controls, access logging and operational recovery procedures.
 10. Formal customer validation and procurement-system integrations.
@@ -223,7 +252,7 @@ The suite includes tests for financial exposure, document-field extraction and m
 
 ## Important limitations
 
-Document extraction uses label-based parsing, not a general-purpose document-understanding model. It can miss fields or misread ambiguous layouts; always verify extracted values against the source document. The supplier channel remains simulated. No external supplier message, ERP write, payment, or ledger update is executed. Ollama is an optional local investigation aid; when unavailable or its output fails validation, deterministic safeguards remain in force. A public deployment must be created and independently tested before the project can be described as live.
+Document extraction uses label-based parsing, not a general-purpose document-understanding model. It can miss fields or misread ambiguous layouts; always verify extracted values against the source document. The supplier channel remains simulated. No external supplier message, ERP write, payment, or ledger update is executed. Ollama is an optional local investigation aid; when unavailable or its output fails validation, deterministic safeguards remain in force. The upgraded release candidate must be deployed and independently tested before its newly added features can be described as live. The previously deployed v22 service is a separate release.
 
 
 ## Hosted inference and public demo

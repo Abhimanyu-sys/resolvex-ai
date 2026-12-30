@@ -13,16 +13,13 @@ class Settings(BaseSettings):
     auto_create_tables: bool = True
     agent_run_timeout_seconds: int = Field(default=900, gt=0)
     langgraph_checkpoint_path: str = "resolvex_checkpoints.sqlite"
+    langgraph_checkpoint_backend: str = "sqlite"
     llm_provider: str = "ollama"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_timeout_seconds: float = Field(default=25.0, gt=0, le=90)
     upload_root: str = "uploads"
-    llm_provider: str = "ollama"
-    gemini_api_key: str | None = None
-    gemini_model: str = "gemini-3.5-flash-lite"
-    gemini_timeout_seconds: float = Field(default=25.0, gt=0, le=90)
-    upload_root: str = "uploads"
+    demo_mode: bool = False
     ollama_enabled: bool = True
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "llama3.2:3b"
@@ -39,24 +36,13 @@ class Settings(BaseSettings):
             return "postgresql+psycopg://" + value[len("postgresql://"):]
         return value
 
-    @field_validator("llm_provider")
+    @field_validator("langgraph_checkpoint_backend")
     @classmethod
-    def validate_llm_provider(cls, value: str) -> str:
+    def validate_langgraph_checkpoint_backend(cls, value: str) -> str:
         normalized = value.strip().lower()
-        if normalized not in {"ollama", "gemini", "disabled"}:
-            raise ValueError("LLM_PROVIDER must be ollama, gemini, or disabled")
+        if normalized not in {"sqlite", "postgres"}:
+            raise ValueError("LANGGRAPH_CHECKPOINT_BACKEND must be sqlite or postgres")
         return normalized
-
-    @field_validator("database_url", mode="before")
-    @classmethod
-    def normalize_database_url(cls, value: str) -> str:
-        if not isinstance(value, str):
-            return value
-        if value.startswith("postgres://"):
-            return "postgresql+psycopg://" + value[len("postgres://"):]
-        if value.startswith("postgresql://"):
-            return "postgresql+psycopg://" + value[len("postgresql://"):]
-        return value
 
     @field_validator("llm_provider")
     @classmethod

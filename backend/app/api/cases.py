@@ -31,7 +31,7 @@ router = APIRouter(prefix="/api", tags=["cases"])
 def create_case(
     payload: CaseCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator")),
 ):
     supplier = db.get(Supplier, payload.supplier_id) if payload.supplier_id else None
     purchase_order = db.get(PurchaseOrder, payload.purchase_order_id) if payload.purchase_order_id else None
@@ -85,7 +85,7 @@ async def upload_case_document(
     document_type: str = Form(...),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator")),
 ):
     case = db.get(Case, case_id)
     if case is None:
@@ -135,7 +135,7 @@ async def upload_case_document(
 def analyze_case_documents(
     case_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator", "reviewer")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator", "reviewer")),
 ):
     case = db.get(Case, case_id)
     if case is None:
@@ -159,7 +159,7 @@ def analyze_case_documents(
 def list_case_documents(
     case_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator", "reviewer")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator", "reviewer")),
 ):
     if db.get(Case, case_id) is None:
         raise HTTPException(status_code=404, detail="Case not found")
@@ -181,7 +181,7 @@ def list_case_documents(
 @router.get("/cases", response_model=list[CaseOut])
 def list_cases(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator", "reviewer")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator", "reviewer")),
 ):
     return db.query(Case).order_by(Case.created_at.desc(), Case.id.desc()).all()
 
@@ -190,7 +190,7 @@ def list_cases(
 def get_case(
     case_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator", "reviewer")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator", "reviewer")),
 ):
     case = db.get(Case, case_id)
     if case is None:
@@ -202,7 +202,7 @@ def get_case(
 def run_case(
     case_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator")),
 ):
     case = db.get(Case, case_id)
     if case is None:
@@ -219,7 +219,7 @@ def run_case(
 def get_events(
     case_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator", "reviewer")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator", "reviewer")),
 ):
     if db.get(Case, case_id) is None:
         raise HTTPException(status_code=404, detail="Case not found")
@@ -240,7 +240,7 @@ def get_events(
 def get_messages(
     case_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator", "reviewer")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator", "reviewer")),
 ):
     if db.get(Case, case_id) is None:
         raise HTTPException(status_code=404, detail="Case not found")
@@ -261,7 +261,7 @@ def get_messages(
 def get_agent_runs(
     case_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator", "reviewer")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator", "reviewer")),
 ):
     if db.get(Case, case_id) is None:
         raise HTTPException(status_code=404, detail="Case not found")
@@ -286,7 +286,7 @@ def supplier_response(
     case_id: int,
     payload: SupplierResponse,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator")),
 ):
     case = db.get(Case, case_id)
     if case is None:
@@ -323,7 +323,7 @@ def supplier_response(
 def prepare_resolution(
     case_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "operator")),
+    current_user: User = Depends(require_roles("admin", "demo", "operator")),
 ):
     case = db.get(Case, case_id)
     if case is None:
