@@ -34,10 +34,9 @@ services:
       - key: UPLOAD_ROOT
         value: /tmp/resolvex_uploads
 
-  - type: web
+   - type: web
     name: resolvex-frontend
     runtime: static
-    plan: free
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
